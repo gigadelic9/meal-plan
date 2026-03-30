@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>20日間 糖質制限 食事プラン</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card-done: #141820;
+    --accent: #4f8cff;
+    --accent2: #34d399;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: #2a2e3a;
+    --danger: #f87171;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    padding: 30px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  header p { color: var(--muted); font-size: 0.9rem; }
+  .stats-bar {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin: 16px 0 0;
+    flex-wrap: wrap;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 20px;
+    text-align: center;
+    min-width: 120px;
+  }
+  .stat .num {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .stat .label { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .progress-wrap {
+    margin: 20px 0 30px;
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 10px;
+    background: var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+  .phase-label {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+  .phase-1 { background: #1e3a5f; color: #60a5fa; }
+  .phase-2 { background: #1a3a2a; color: #4ade80; }
+  .phase-3 { background: #3a2a1a; color: #fbbf24; }
+  .phase-4 { background: #3a1a2a; color: #f472b6; }
+  .day-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .day-card.completed {
+    opacity: 0.55;
+    border-color: var(--accent2);
+  }
+  .day-card.completed .day-header { background: rgba(52,211,153,0.08); }
+  .day-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+  .day-header:hover { background: rgba(255,255,255,0.03); }
+  .day-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .day-num {
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .day-kcal {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .day-macros {
+    display: flex;
+    gap: 12px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .day-macros span { white-space: nowrap; }
+  .macro-p { color: #60a5fa; }
+  .macro-f { color: #fbbf24; }
+  .macro-c { color: #f87171; }
+  .chevron {
+    transition: transform 0.3s;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .day-card.open .chevron { transform: rotate(180deg); }
+  .day-body {
+    display: none;
+    padding: 0 20px 18px;
+  }
+  .day-card.open .day-body { display: block; }
+  .meal {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .meal:last-child { border-bottom: none; }
+  .meal-check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: 2px;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .meal-check:checked {
+    background: var(--accent2);
+    border-color: var(--accent2);
+  }
+  .meal-check:checked::after {
+    content: '✓';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #000;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .meal-info { flex: 1; }
+  .meal-type {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .meal-name { font-size: 0.95rem; }
+  .meal-detail {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .meal-kcal {
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .day-check-all {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-complete {
+    background: transparent;
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    padding: 6px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn-complete:hover { background: rgba(52,211,153,0.1); }
+  .btn-complete.done {
+    background: var(--accent2);
+    color: #000;
+  }
+  .reset-btn {
+    display: block;
+    margin: 30px auto;
+    background: transparent;
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    padding: 8px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .reset-btn:hover { background: rgba(248,113,113,0.1); }
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .day-macros { display: none; }
+    .stats-bar { gap: 10px; }
+    .stat { min-width: 90px; padding: 10px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>20日間 糖質制限プラン</h1>
+  <p>165cm / 62kg → 目標減量 | 1650kcal → 1500kcal</p>
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="num" id="completedDays">0</div>
+      <div class="label">完了日数</div>
+    </div>
+    <div class="stat">
+      <div class="num" id="remainDays">20</div>
+      <div class="label">残り</div>
+    </div>
+    <div class="stat">
+      <div class="num" id="streakDays">0</div>
+      <div class="label">連続達成</div>
+    </div>
+  </div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span>進捗</span>
+    <span id="progressPct">0%</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+</div>
+
+<div id="plan"></div>
+
+<button class="reset-btn" onclick="resetAll()">リセット</button>
+
+<script>
+const DATA = [
+  // ===== Phase 1: Day 1-5 (~1650kcal) =====
+  {
+    day:1, phase:1, phaseLabel:"Phase 1: 1650kcal", kcal:1650, p:125, f:95, c:55,
+    meals:[
+      {type:"朝食", name:"プロテイン + スクランブルエッグ", detail:"プロテイン30g（水割り）、卵2個のスクランブルエッグ（バター5g）", kcal:350},
+      {type:"昼食", name:"鶏むね肉のグリル + ブロッコリー", detail:"鶏むね肉150g、ブロッコリー100g、オリーブオイル大さじ1、塩コショウ", kcal:450},
+      {type:"夕食", name:"鮭の塩焼き + 豆腐サラダ", detail:"鮭切り身1枚(100g)、木綿豆腐150g、アボカド半分、レタス、ポン酢", kcal:520},
+      {type:"間食", name:"ミックスナッツ", detail:"素焼きアーモンド・くるみ 25g", kcal:160},
+    ]
+  },
+  {
+    day:2, phase:1, kcal:1640, p:128, f:90, c:58,
+    meals:[
+      {type:"朝食", name:"プロテイン + ゆで卵 + チーズ", detail:"プロテイン30g（水割り）、ゆで卵1個、スライスチーズ1枚", kcal:320},
+      {type:"昼食", name:"豚しゃぶサラダ", detail:"豚ロース薄切り120g、レタス・きゅうり・トマト、ごまドレッシング大さじ1", kcal:460},
+      {type:"夕食", name:"サバの味噌煮 + ほうれん草のおひたし", detail:"サバ味噌煮1切れ(120g)、ほうれん草1束、鰹節、醤油少々", kcal:500},
+      {type:"間食", name:"プレーンヨーグルト", detail:"無糖ギリシャヨーグルト100g + ナッツ少々", kcal:130},
+    ]
+  },
+  {
+    day:3, phase:1, kcal:1660, p:130, f:92, c:52,
+    meals:[
+      {type:"朝食", name:"プロテイン + アボカドエッグ", detail:"プロテイン30g（水割り）、アボカド半分に卵1個を乗せてオーブン焼き", kcal:370},
+      {type:"昼食", name:"牛肉とピーマンの炒め物", detail:"牛もも肉120g、ピーマン3個、しめじ1パック、ごま油小さじ1", kcal:430},
+      {type:"夕食", name:"刺身盛り合わせ + 冷奴", detail:"まぐろ・サーモン・ぶり 計150g、木綿豆腐150g、大葉、わさび", kcal:480},
+      {type:"間食", name:"チーズ + くるみ", detail:"ベビーチーズ2個、くるみ15g", kcal:180},
+    ]
+  },
+  {
+    day:4, phase:1, kcal:1650, p:126, f:93, c:54,
+    meals:[
+      {type:"朝食", name:"プロテイン + 目玉焼きベーコン", detail:"プロテイン30g（水割り）、卵1個、ベーコン2枚", kcal:350},
+      {type:"昼食", name:"鶏もも肉の照り焼き（糖質オフ）", detail:"鶏もも肉150g（皮なし）、エリスリトール使用たれ、付合せキャベツ千切り", kcal:450},
+      {type:"夕食", name:"豚キムチ + わかめスープ", detail:"豚バラ100g、キムチ50g、もやし100g、ニラ、わかめスープ", kcal:500},
+      {type:"間食", name:"ゆで卵 + ナッツ", detail:"ゆで卵1個、アーモンド15g", kcal:170},
+    ]
+  },
+  {
+    day:5, phase:1, kcal:1640, p:124, f:90, c:60,
+    meals:[
+      {type:"朝食", name:"プロテイン + ハムチーズロール", detail:"プロテイン30g（水割り）、ロースハム3枚にチーズを巻く", kcal:330},
+      {type:"昼食", name:"ツナとアボカドのサラダボウル", detail:"ツナ缶1個(70g)、アボカド半分、ゆで卵1個、ベビーリーフ、MCTオイル", kcal:480},
+      {type:"夕食", name:"ぶりの照り焼き + きのこソテー", detail:"ぶり1切れ(100g)、エリスリトールたれ、しめじ・エリンギのバターソテー", kcal:490},
+      {type:"間食", name:"プレーンヨーグルト", detail:"無糖ギリシャヨーグルト100g", kcal:100},
+    ]
+  },
+  // ===== Phase 2: Day 6-10 (~1600kcal) =====
+  {
+    day:6, phase:2, phaseLabel:"Phase 2: 1600kcal", kcal:1600, p:126, f:88, c:52,
+    meals:[
+      {type:"朝食", name:"プロテイン + 温泉卵 + 納豆", detail:"プロテイン30g（水割り）、温泉卵1個、納豆1パック（ご飯なし）", kcal:330},
+      {type:"昼食", name:"鶏むねのサラダチキン + 野菜", detail:"サラダチキン150g、アボカド半分、トマト、きゅうり、オリーブオイル", kcal:440},
+      {type:"夕食", name:"豆腐ハンバーグ + 味噌汁", detail:"木綿豆腐150g+鶏ひき肉80gのハンバーグ、大根おろし、豆腐わかめ味噌汁", kcal:480},
+      {type:"間食", name:"アーモンド", detail:"素焼きアーモンド20g", kcal:120},
+    ]
+  },
+  {
+    day:7, phase:2, kcal:1600, p:128, f:86, c:55,
+    meals:[
+      {type:"朝食", name:"プロテイン + オムレツ", detail:"プロテイン30g（水割り）、卵2個+チーズのオムレツ（バター少々）", kcal:370},
+      {type:"昼食", name:"まぐろたたき丼（カリフラワーライス）", detail:"まぐろたたき120g、カリフラワーライス150g、大葉、ねぎ、わさび醤油", kcal:380},
+      {type:"夕食", name:"手羽元の塩こうじ焼き + サラダ", detail:"手羽元4本、塩こうじ漬け、レタス・トマト・きゅうりサラダ、オリーブオイル", kcal:500},
+      {type:"間食", name:"チーズ", detail:"ベビーチーズ2個", kcal:100},
+    ]
+  },
+  {
+    day:8, phase:2, kcal:1590, p:125, f:88, c:50,
+    meals:[
+      {type:"朝食", name:"プロテイン + スモークサーモン", detail:"プロテイン30g（水割り）、スモークサーモン40g、クリームチーズ15g", kcal:310},
+      {type:"昼食", name:"チキンとブロッコリーのチーズ焼き", detail:"鶏むね肉130g、ブロッコリー100g、とろけるチーズ30g", kcal:440},
+      {type:"夕食", name:"かつおのたたき + 冷奴", detail:"かつおたたき150g、大葉・みょうが・にんにく、木綿豆腐150g、ポン酢", kcal:470},
+      {type:"間食", name:"ゆで卵", detail:"ゆで卵1個 + 塩", kcal:80},
+    ]
+  },
+  {
+    day:9, phase:2, kcal:1610, p:130, f:85, c:56,
+    meals:[
+      {type:"朝食", name:"プロテイン + 卵焼き", detail:"プロテイン30g（水割り）、卵2個の出汁巻き卵", kcal:340},
+      {type:"昼食", name:"エビとアボカドのサラダ", detail:"むきエビ120g、アボカド半分、ベビーリーフ、マヨネーズ大さじ1", kcal:420},
+      {type:"夕食", name:"豚ヒレ肉のソテー + きのこ", detail:"豚ヒレ肉140g、エリンギ・まいたけのソテー、バター10g", kcal:500},
+      {type:"間食", name:"ナッツ + チーズ", detail:"くるみ10g、スライスチーズ1枚", kcal:130},
+    ]
+  },
+  {
+    day:10, phase:2, kcal:1600, p:124, f:90, c:48,
+    meals:[
+      {type:"朝食", name:"プロテイン + アボカド", detail:"プロテイン30g（水割り）、アボカド半分に塩・レモン", kcal:310},
+      {type:"昼食", name:"焼き鳥（塩）盛り合わせ", detail:"もも・むね・砂肝・レバー 計5本(150g)、キャベツ千切り", kcal:440},
+      {type:"夕食", name:"鯛の塩焼き + ほうれん草バター", detail:"鯛切り身1枚(120g)、ほうれん草のバターソテー、味噌汁", kcal:500},
+      {type:"間食", name:"ギリシャヨーグルト", detail:"無糖ギリシャヨーグルト100g", kcal:100},
+    ]
+  },
+  // ===== Phase 3: Day 11-15 (~1550kcal) =====
+  {
+    day:11, phase:3, phaseLabel:"Phase 3: 1550kcal", kcal:1550, p:122, f:84, c:50,
+    meals:[
+      {type:"朝食", name:"プロテイン + ゆで卵", detail:"プロテイン30g（水割り）、ゆで卵1個", kcal:250},
+      {type:"昼食", name:"蒸し鶏のバンバンジー", detail:"鶏むね肉140g、きゅうり、トマト、ごまだれ（糖質オフ）", kcal:420},
+      {type:"夕食", name:"豚肉と白菜のミルフィーユ鍋", detail:"豚バラ薄切り100g、白菜200g、ポン酢、ねぎ", kcal:480},
+      {type:"間食", name:"チーズ", detail:"ベビーチーズ2個", kcal:100},
+    ]
+  },
+  {
+    day:12, phase:3, kcal:1550, p:126, f:82, c:52,
+    meals:[
+      {type:"朝食", name:"プロテイン + 納豆オムレツ", detail:"プロテイン30g（水割り）、卵1個+納豆のオムレツ", kcal:310},
+      {type:"昼食", name:"サバ缶とアボカドボウル", detail:"サバ水煮缶1個(150g)、アボカド半分、レタス、マヨ少々", kcal:450},
+      {type:"夕食", name:"鶏もも肉のハーブグリル", detail:"鶏もも肉130g（皮なし）、ズッキーニ、パプリカ、オリーブオイル", kcal:440},
+      {type:"間食", name:"くるみ", detail:"くるみ15g", kcal:100},
+    ]
+  },
+  {
+    day:13, phase:3, kcal:1540, p:124, f:85, c:46,
+    meals:[
+      {type:"朝食", name:"プロテイン + チーズ + ハム", detail:"プロテイン30g（水割り）、スライスチーズ1枚、ロースハム2枚", kcal:280},
+      {type:"昼食", name:"牛もも肉ステーキ", detail:"牛もも肉130g、付合せブロッコリー・アスパラ、バター5g", kcal:440},
+      {type:"夕食", name:"海鮮キムチ鍋", detail:"白身魚80g、豆腐150g、エビ50g、キムチ、もやし、ニラ", kcal:460},
+      {type:"間食", name:"ゆで卵", detail:"ゆで卵1個", kcal:80},
+    ]
+  },
+  {
+    day:14, phase:3, kcal:1560, p:128, f:83, c:54,
+    meals:[
+      {type:"朝食", name:"プロテイン + スクランブルエッグ", detail:"プロテイン30g（水割り）、卵2個（バター少々）", kcal:330},
+      {type:"昼食", name:"鶏ささみのサラダ", detail:"鶏ささみ130g、レタス・きゅうり・トマト・アボカド半分、和風ドレッシング", kcal:400},
+      {type:"夕食", name:"イカと野菜の炒め物 + 味噌汁", detail:"イカ120g、小松菜、もやし、にんにく、ごま油、豆腐味噌汁", kcal:440},
+      {type:"間食", name:"ナッツミックス", detail:"アーモンド・くるみ 20g", kcal:130},
+    ]
+  },
+  {
+    day:15, phase:3, kcal:1550, p:122, f:86, c:48,
+    meals:[
+      {type:"朝食", name:"プロテイン + 温泉卵", detail:"プロテイン30g（水割り）、温泉卵1個、塩少々", kcal:250},
+      {type:"昼食", name:"サーモンのカルパッチョ風", detail:"サーモン刺身120g、玉ねぎスライス、ケッパー、オリーブオイル大さじ1、レモン", kcal:430},
+      {type:"夕食", name:"鶏手羽先の塩焼き + サラダ", detail:"手羽先5本(150g)、大根おろし、水菜サラダ", kcal:500},
+      {type:"間食", name:"ギリシャヨーグルト", detail:"無糖ギリシャヨーグルト100g", kcal:100},
+    ]
+  },
+  // ===== Phase 4: Day 16-20 (~1500kcal) =====
+  {
+    day:16, phase:4, phaseLabel:"Phase 4: 1500kcal", kcal:1500, p:122, f:80, c:48,
+    meals:[
+      {type:"朝食", name:"プロテイン + ゆで卵", detail:"プロテイン30g（水割り）、ゆで卵1個", kcal:250},
+      {type:"昼食", name:"ささみとブロッコリーの蒸し物", detail:"鶏ささみ140g、ブロッコリー120g、ポン酢、ごま", kcal:350},
+      {type:"夕食", name:"鮭のホイル焼き + 豆腐", detail:"鮭100g、きのこ・玉ねぎ少々のホイル焼き、冷奴150g", kcal:480},
+      {type:"間食", name:"アーモンド", detail:"素焼きアーモンド15g", kcal:90},
+    ]
+  },
+  {
+    day:17, phase:4, kcal:1500, p:124, f:82, c:44,
+    meals:[
+      {type:"朝食", name:"プロテイン + チーズオムレツ", detail:"プロテイン30g（水割り）、卵1個+チーズ15gのオムレツ", kcal:300},
+      {type:"昼食", name:"まぐろ刺身 + 納豆", detail:"まぐろ赤身120g、納豆1パック、千切りキャベツ、わさび醤油", kcal:380},
+      {type:"夕食", name:"豚ヒレのしょうが焼き（糖質オフ）", detail:"豚ヒレ肉130g、エリスリトール+醤油たれ、千切りキャベツ", kcal:450},
+      {type:"間食", name:"くるみ", detail:"くるみ10g", kcal:70},
+    ]
+  },
+  {
+    day:18, phase:4, kcal:1500, p:126, f:78, c:50,
+    meals:[
+      {type:"朝食", name:"プロテイン + スモークサーモン", detail:"プロテイン30g（水割り）、スモークサーモン30g", kcal:260},
+      {type:"昼食", name:"鶏むね肉のグリル + 温野菜", detail:"鶏むね肉140g、ブロッコリー・アスパラ・パプリカ、オリーブオイル小さじ1", kcal:400},
+      {type:"夕食", name:"たらちり鍋", detail:"たら120g、豆腐150g、白菜、ねぎ、春菊、ポン酢", kcal:450},
+      {type:"間食", name:"ゆで卵", detail:"ゆで卵1個", kcal:80},
+    ]
+  },
+  {
+    day:19, phase:4, kcal:1500, p:120, f:82, c:46,
+    meals:[
+      {type:"朝食", name:"プロテイン + アボカド", detail:"プロテイン30g（水割り）、アボカド半分、塩レモン", kcal:310},
+      {type:"昼食", name:"エビとアボカドの豆腐グラタン", detail:"むきエビ80g、アボカド半分、豆腐100g、チーズ20g", kcal:400},
+      {type:"夕食", name:"鶏ささみの梅しそ焼き", detail:"鶏ささみ140g、大葉・梅干し、ほうれん草おひたし、味噌汁", kcal:390},
+      {type:"間食", name:"チーズ + ナッツ", detail:"ベビーチーズ1個、アーモンド10g", kcal:110},
+    ]
+  },
+  {
+    day:20, phase:4, kcal:1500, p:124, f:80, c:48,
+    meals:[
+      {type:"朝食", name:"プロテイン + 目玉焼き", detail:"プロテイン30g（水割り）、卵1個の目玉焼き（油少々）", kcal:270},
+      {type:"昼食", name:"サバの塩焼き + サラダ", detail:"サバ1切れ(100g)、アボカド半分、水菜・トマトサラダ", kcal:430},
+      {type:"夕食", name:"しゃぶしゃぶ（牛）", detail:"牛もも薄切り120g、白菜・えのき・豆腐100g、ポン酢、ごまだれ少々", kcal:480},
+      {type:"間食", name:"ギリシャヨーグルト", detail:"無糖ギリシャヨーグルト80g", kcal:80},
+    ]
+  },
+];
+
+function getState() {
+  try { return JSON.parse(localStorage.getItem('mealPlan20') || '{}'); }
+  catch { return {}; }
+}
+function saveState(s) { localStorage.setItem('mealPlan20', JSON.stringify(s)); }
+
+function render() {
+  const state = getState();
+  const container = document.getElementById('plan');
+  container.innerHTML = '';
+  let completed = 0;
+  let streak = 0;
+  let streakBroken = false;
+
+  DATA.forEach((day, di) => {
+    const dayKey = `day${day.day}`;
+    const dayState = state[dayKey] || {};
+    const allChecked = day.meals.every((_, mi) => dayState[`m${mi}`]);
+    if (allChecked) completed++;
+
+    // streak (from day 1 forward)
+    if (!streakBroken) {
+      if (allChecked) streak++;
+      else streakBroken = true;
+    }
+
+    // phase label
+    if (day.phaseLabel) {
+      const pl = document.createElement('div');
+      pl.className = `phase-label phase-${day.phase}`;
+      pl.textContent = day.phaseLabel;
+      container.appendChild(pl);
+    }
+
+    const card = document.createElement('div');
+    card.className = 'day-card' + (allChecked ? ' completed' : '') + (dayState.open ? ' open' : '');
+    card.innerHTML = `
+      <div class="day-header" onclick="toggleDay(${day.day})">
+        <div class="day-title">
+          <span class="day-num">${allChecked ? '✅' : ''} Day ${day.day}</span>
+          <span class="day-kcal">${day.kcal} kcal</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div class="day-macros">
+            <span class="macro-p">P: ${day.p}g</span>
+            <span class="macro-f">F: ${day.f}g</span>
+            <span class="macro-c">C: ${day.c}g</span>
+          </div>
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="day-body">
+        ${day.meals.map((m, mi) => `
+          <div class="meal">
+            <input type="checkbox" class="meal-check" ${dayState[`m${mi}`] ? 'checked' : ''}
+              onchange="toggleMeal(${day.day}, ${mi}, this.checked)">
+            <div class="meal-info">
+              <div class="meal-type">${m.type}</div>
+              <div class="meal-name">${m.name}</div>
+              <div class="meal-detail">${m.detail}</div>
+            </div>
+            <div class="meal-kcal">${m.kcal} kcal</div>
+          </div>
+        `).join('')}
+        <div class="day-check-all">
+          <button class="btn-complete ${allChecked ? 'done' : ''}" onclick="completeDay(${day.day})">
+            ${allChecked ? '達成済み ✓' : '全て完了'}
+          </button>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  document.getElementById('completedDays').textContent = completed;
+  document.getElementById('remainDays').textContent = 20 - completed;
+  document.getElementById('streakDays').textContent = streak;
+  const pct = Math.round((completed / 20) * 100);
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function toggleDay(dayNum) {
+  const state = getState();
+  const key = `day${dayNum}`;
+  if (!state[key]) state[key] = {};
+  state[key].open = !state[key].open;
+  saveState(state);
+  render();
+}
+
+function toggleMeal(dayNum, mealIdx, checked) {
+  const state = getState();
+  const key = `day${dayNum}`;
+  if (!state[key]) state[key] = {};
+  state[key][`m${mealIdx}`] = checked;
+  saveState(state);
+  render();
+}
+
+function completeDay(dayNum) {
+  const state = getState();
+  const key = `day${dayNum}`;
+  if (!state[key]) state[key] = {};
+  const day = DATA.find(d => d.day === dayNum);
+  const allChecked = day.meals.every((_, mi) => state[key][`m${mi}`]);
+  day.meals.forEach((_, mi) => { state[key][`m${mi}`] = !allChecked; });
+  saveState(state);
+  render();
+}
+
+function resetAll() {
+  if (confirm('全ての進捗をリセットしますか？')) {
+    localStorage.removeItem('mealPlan20');
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
